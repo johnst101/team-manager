@@ -13,6 +13,7 @@ alongside other small apps — keep resource usage and operational complexity lo
 - **Web push** (`web-push`, VAPID keys) as the second notification channel.
 - **Schedule**: poll the league **iCal/ICS feed** on a cron and upsert games; manual entry is the fallback.
 - Package manager: **pnpm**.
+- **Auth**: bcryptjs + jose signed httpOnly cookie (`server/auth/`), not Auth.js/NextAuth. See `docs/adr/0002-auth.md`.
 
 ## Commands
 

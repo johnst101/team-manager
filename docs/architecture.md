@@ -52,7 +52,44 @@ sequenceDiagram
     A-->>B: 201 Created (or 400 with message)
 ```
 
-## Planned game-day flow (milestones 2–5)
+## Auth
+
+- Passwords hashed with bcrypt (`server/auth/passwordHasher.ts`); no Auth.js/NextAuth dependency.
+- Stateless HS256 JWT in httpOnly cookie `tm_session`, signed with `AUTH_SECRET`
+  (`server/auth/sessionToken.ts` + `session.ts`). Max age 7 days.
+- Login: `POST /api/auth/login` → `AuthService` (players repo + hasher) → sets cookie.
+  Logout: `POST /api/auth/logout`. Unknown/wrong/inactive all return the same 401.
+- Authorization: pure helpers in `server/auth/access.ts`. Every protected route
+  handler/page calls `getSession()` and checks role server-side (401/403 or redirect
+  `/login`). UI hiding is cosmetic only.
+- First manager is created by `pnpm db:seed` from `MANAGER_EMAIL` / `MANAGER_PASSWORD`
+  (idempotent upsert). Adding password login for players is future work.
+
+## Auth flow
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (/login)
+    participant A as POST /api/auth/login
+    participant S as AuthService
+    participant R as PlayerRepository
+    participant H as BcryptPasswordHasher
+
+    B->>A: { email, password }
+    A->>S: login(email, password)
+    S->>R: findAuthByEmail(normalized)
+    R-->>S: auth record (incl. passwordHash)
+    S->>H: verify(password, hash)
+    H-->>S: true/false
+    S-->>A: SessionUser or null
+    A-->>B: 401 generic error OR Set-Cookie tm_session (signed JWT) + user
+```
+
+Every protected handler/page calls `getSession()` (verifies the JWT) and checks
+role via `server/auth/access.ts`. Unauthenticated → 401 / redirect `/login`;
+wrong role → 403. See `docs/adr/0002-auth.md`.
+
+## Planned game-day flow (milestones 3–5)
 
 ```mermaid
 sequenceDiagram

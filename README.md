@@ -13,7 +13,8 @@ pnpm install              # also generates the Prisma client
 cp .env.example .env      # local defaults work as-is
 docker compose up -d db   # local Postgres
 pnpm db:migrate           # apply migrations
-pnpm dev                  # http://localhost:3000
+pnpm db:seed              # create/update the MANAGER_EMAIL account (from .env)
+pnpm dev                  # http://localhost:3000  (sign in at /login)
 ```
 
 ## Verify (same gate CI runs)

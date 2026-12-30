@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type {
   CreatePlayerInput,
   Player,
+  PlayerAuthRecord,
   PlayerRepository,
 } from "../repositories/playerRepository";
 import { RosterService } from "./rosterService";
@@ -12,6 +13,10 @@ class FakePlayerRepository implements PlayerRepository {
 
   findAllActive(): Promise<Player[]> {
     return Promise.resolve([]);
+  }
+
+  findAuthByEmail(): Promise<PlayerAuthRecord | null> {
+    return Promise.resolve(null);
   }
 
   create(input: CreatePlayerInput): Promise<Player> {
@@ -67,10 +72,13 @@ describe("RosterService.addPlayer", () => {
     expect(repo.created[0]?.positions).toEqual(["SS", "CF"]);
   });
 
-  it("converts blank optional fields to undefined", async () => {
+  it("converts blank optional fields to undefined and lowercases email", async () => {
     const { repo, service } = setup();
     await service.addPlayer({ name: "Tyler", email: "  ", phone: "" });
     expect(repo.created[0]?.email).toBeUndefined();
     expect(repo.created[0]?.phone).toBeUndefined();
+
+    await service.addPlayer({ name: "Sam", email: " Sam@Example.COM " });
+    expect(repo.created[1]?.email).toBe("sam@example.com");
   });
 });

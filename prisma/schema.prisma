@@ -18,6 +18,8 @@ model Player {
   name      String
   email     String?  @unique
   phone     String?
+  // bcrypt hash; null until the player has a login account
+  passwordHash String?
   role      Role     @default(PLAYER)
   // Preferred positions, e.g. ["P", "SS", "CF"]. Order = preference.
   positions String[]

@@ -22,7 +22,7 @@ export class RosterService {
       throw new Error("Player name is required.");
     }
 
-    const email = input.email?.trim() || undefined;
+    const email = input.email?.trim().toLowerCase() || undefined;
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new Error("Invalid email address.");
     }
