@@ -1,0 +1,43 @@
+# Team Manager
+
+Roster, schedule sync, RSVPs, live game stats, and post-game GroupMe summaries
+for an adult men's softball team. Next.js (App Router) + TypeScript + Postgres
+(Prisma), deployed as a PWA via Docker Compose on a single EC2 instance.
+
+See `AGENTS.md` for working agreements and `docs/architecture.md` for the design.
+
+## Quick start
+
+```sh
+pnpm install              # also generates the Prisma client
+cp .env.example .env      # local defaults work as-is
+docker compose up -d db   # local Postgres
+pnpm db:migrate           # apply migrations
+pnpm dev                  # http://localhost:3000
+```
+
+## Verify (same gate CI runs)
+
+```sh
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
+Single test file: `pnpm vitest run server/services/rosterService.test.ts`
+
+## Structure
+
+- `app/` — routes, server components, API route handlers (thin controllers)
+- `server/services/` — business logic (framework-free, unit-tested with fakes)
+- `server/repositories/` — data access interfaces + Prisma implementations
+- `server/integrations/` — external services (GroupMe, web push, ICS) — future milestones
+- `prisma/` — schema and migrations
+- `docs/` — architecture overview (Mermaid diagrams) and ADRs
+
+## Deploy (EC2)
+
+```sh
+cp .env.example .env      # set real secrets; set POSTGRES_PASSWORD
+docker compose up -d      # db → migrate (applies migrations) → app
+```
+
+App listens on :3000; put it behind the existing reverse proxy for HTTPS.

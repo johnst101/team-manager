@@ -1,0 +1,27 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../server/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  MANAGER
+  CO_MANAGER
+  PLAYER
+}
+
+model Player {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?  @unique
+  phone     String?
+  role      Role     @default(PLAYER)
+  // Preferred positions, e.g. ["P", "SS", "CF"]. Order = preference.
+  positions String[]
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
