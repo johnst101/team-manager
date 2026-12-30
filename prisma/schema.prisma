@@ -13,17 +13,43 @@ enum Role {
   PLAYER
 }
 
+enum BattingSide {
+  R
+  L
+  S
+}
+
+enum ThrowingHand {
+  R
+  L
+}
+
 model Player {
-  id        String   @id @default(cuid())
-  name      String
-  email     String?  @unique
-  phone     String?
-  // bcrypt hash; null until the player has a login account
-  passwordHash String?
-  role      Role     @default(PLAYER)
-  // Preferred positions, e.g. ["P", "SS", "CF"]. Order = preference.
-  positions String[]
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String         @id @default(cuid())
+  name         String
+  phone        String
+  email        String?        @unique
+  jerseyNumber Int?           @unique
+  bats         BattingSide?
+  throws       ThrowingHand?
+  role         Role           @default(PLAYER)
+  // Ranked position preferences (index 0 = most preferred), validated in RosterService
+  positions    String[]
+  active       Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  loginTokens  LoginToken[]
+}
+
+model LoginToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  playerId  String
+  player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([playerId])
 }

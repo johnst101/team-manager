@@ -1,14 +1,9 @@
 import { SignJWT, jwtVerify } from "jose";
-import type { Role } from "../repositories/playerRepository";
+import { ROLES, type Role, type SessionUser } from "../../shared/domain";
 
-export interface SessionUser {
-  id: string;
-  name: string;
-  role: Role;
-}
+export type { SessionUser };
 
 const TOKEN_TTL = "7d";
-const ROLES: readonly Role[] = ["MANAGER", "CO_MANAGER", "PLAYER"];
 
 function secretKey(): Uint8Array {
   const secret = process.env.AUTH_SECRET;

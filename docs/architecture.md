@@ -35,7 +35,7 @@ Rules:
 
 ```mermaid
 sequenceDiagram
-    participant B as Browser (AddPlayerForm)
+    participant B as Browser (PlayerForm)
     participant A as POST /api/players
     participant S as RosterService
     participant R as PlayerRepository
@@ -52,42 +52,56 @@ sequenceDiagram
     A-->>B: 201 Created (or 400 with message)
 ```
 
-## Auth
+## Auth (passwordless login links)
 
-- Passwords hashed with bcrypt (`server/auth/passwordHasher.ts`); no Auth.js/NextAuth dependency.
-- Stateless HS256 JWT in httpOnly cookie `tm_session`, signed with `AUTH_SECRET`
-  (`server/auth/sessionToken.ts` + `session.ts`). Max age 7 days.
-- Login: `POST /api/auth/login` → `AuthService` (players repo + hasher) → sets cookie.
-  Logout: `POST /api/auth/logout`. Unknown/wrong/inactive all return the same 401.
+- Managers/co-managers issue one-time links for existing players
+  (`POST /api/players/[id]/login-link`) or create an invite for a new player
+  (name + phone → `POST /api/players/invites`). Links expire after 7 days.
+- Token = 32 random bytes (base64url); only SHA-256 hash stored in `LoginToken`.
+  `GET /auth/link/[token]` only inspects (never consumes — avoids link-preview
+  scanners burning the token); the player taps a button → `POST /api/auth/link`
+  atomically marks `usedAt` and sets the signed session cookie.
+- Session: HS256 JWT (jose) in httpOnly cookie `tm_session`, 7 days, signed with
+  `AUTH_SECRET` (`server/auth/sessionToken.ts` + `session.ts`). Logout clears it.
+- Bootstrap first manager: `pnpm db:seed` (profile from env) then
+  `pnpm auth:link <email>` prints a login URL (`APP_URL` base).
 - Authorization: pure helpers in `server/auth/access.ts`. Every protected route
-  handler/page calls `getSession()` and checks role server-side (401/403 or redirect
-  `/login`). UI hiding is cosmetic only.
-- First manager is created by `pnpm db:seed` from `MANAGER_EMAIL` / `MANAGER_PASSWORD`
-  (idempotent upsert). Adding password login for players is future work.
+  handler/page calls `getSession()` and checks role server-side (401/403 or
+  redirect `/login`). UI hiding is cosmetic only.
+- Player self-service: any signed-in player may `PATCH /api/me` (name, phone,
+  email, jersey, bats, throws, ranked positions — never role/active). Managers
+  edit anyone via `PATCH /api/players/[id]` and the `/roster/[id]/edit` page.
+- Roster rules (all in `RosterService`, unit-tested): phone required, email
+  optional, positions ranked list of 2–10 unique values from `POSITIONS` in
+  `shared/domain.ts`, jersey number 0–99 unique when set (DB unique constraint →
+  409 `ConflictError`). Invited players start with no positions until they
+  complete their profile.
 
-## Auth flow
+## Auth flow (login link)
 
 ```mermaid
 sequenceDiagram
-    participant B as Browser (/login)
-    participant A as POST /api/auth/login
-    participant S as AuthService
-    participant R as PlayerRepository
-    participant H as BcryptPasswordHasher
+    participant M as Manager (/roster)
+    participant A as API
+    participant L as LoginLinkService
+    participant T as LoginToken table
+    participant P as Player (phone browser)
 
-    B->>A: { email, password }
-    A->>S: login(email, password)
-    S->>R: findAuthByEmail(normalized)
-    R-->>S: auth record (incl. passwordHash)
-    S->>H: verify(password, hash)
-    H-->>S: true/false
-    S-->>A: SessionUser or null
-    A-->>B: 401 generic error OR Set-Cookie tm_session (signed JWT) + user
+    M->>A: POST /api/players/:id/login-link
+    A->>L: createForPlayer(playerId)
+    L->>T: store SHA-256(token), expiresAt (+7d)
+    A-->>M: path /auth/link/<raw token>
+    M->>P: paste link into GroupMe/text
+    P->>A: GET /auth/link/<token> (inspect only)
+    P->>A: POST /api/auth/link { token } (button tap)
+    A->>L: consume(token)
+    L->>T: atomic updateMany usedAt where unused & unexpired
+    A-->>P: Set-Cookie tm_session (signed JWT) → /me
 ```
 
-Every protected handler/page calls `getSession()` (verifies the JWT) and checks
-role via `server/auth/access.ts`. Unauthenticated → 401 / redirect `/login`;
-wrong role → 403. See `docs/adr/0002-auth.md`.
+Managers/co-managers issue links and edit players; every protected handler/page
+verifies the session and checks role via `server/auth/access.ts`. Unauthenticated
+→ 401 / redirect `/login`; wrong role → 403. See `docs/adr/0003-login-links.md`.
 
 ## Planned game-day flow (milestones 3–5)
 

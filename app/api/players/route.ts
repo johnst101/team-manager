@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { canManageRoster } from "@/server/auth/access";
 import { getSession } from "@/server/auth/session";
-import { PrismaPlayerRepository } from "@/server/repositories/playerRepository";
-import { RosterService } from "@/server/services/rosterService";
-
-const service = new RosterService(new PrismaPlayerRepository());
+import { rosterService } from "@/server/container";
+import { errorResponse, readJsonObject } from "@/server/http/errorResponse";
+import type { PlayerInput } from "@/server/services/rosterService";
 
 export async function GET() {
   const session = await getSession();
@@ -14,7 +13,7 @@ export async function GET() {
       { status: 401 },
     );
   }
-  const players = await service.listPlayers();
+  const players = await rosterService.listPlayers();
   return NextResponse.json(players);
 }
 
@@ -34,20 +33,13 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.json();
-    // Role is intentionally not accepted from the client: new players always
-    // default to PLAYER. Role changes are a manager-only flow (future).
-    const player = await service.addPlayer({
-      name: typeof body.name === "string" ? body.name : "",
-      email: body.email,
-      phone: body.phone,
-      positions: body.positions,
-    });
+    const body = await readJsonObject(request);
+    if (!body) {
+      return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    const player = await rosterService.addPlayer(body as PlayerInput);
     return NextResponse.json(player, { status: 201 });
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Invalid request." },
-      { status: 400 },
-    );
+    return errorResponse(error);
   }
 }

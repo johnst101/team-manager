@@ -1,4 +1,4 @@
-import type { Role } from "../repositories/playerRepository";
+import type { Role } from "../../shared/domain";
 
 /** Managers and co-managers may edit the roster. */
 export function canManageRoster(role: Role): boolean {

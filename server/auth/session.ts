@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
+import type { SessionUser } from "../../shared/domain";
 import {
   signSessionToken,
   verifySessionToken,
-  type SessionUser,
 } from "./sessionToken";
 
 export const SESSION_COOKIE = "tm_session";
