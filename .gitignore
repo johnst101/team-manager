@@ -45,3 +45,8 @@ next-env.d.ts
 
 # agent tooling installed locally by CLIs
 /.agents
+
+# local agent skill tooling (Prisma CLI)
+/.claude
+/.windsurf
+/skills-lock.json
