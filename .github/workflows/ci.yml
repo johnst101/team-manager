@@ -7,7 +7,7 @@ on:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # Only used by `prisma generate` / build; no database is contacted in CI.
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/team_manager
