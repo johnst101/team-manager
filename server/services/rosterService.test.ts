@@ -10,11 +10,31 @@ class FakePlayerRepository implements PlayerRepository {
   constructor(private readonly nextId = 1) {}
 
   findAllActive(): Promise<Player[]> {
-    return Promise.resolve([...this.players.values()]);
+    return Promise.resolve(
+      [...this.players.values()].filter((player) => player.active),
+    );
+  }
+
+  findAllInactive(): Promise<Player[]> {
+    return Promise.resolve(
+      [...this.players.values()].filter((player) => !player.active),
+    );
   }
 
   findById(id: string): Promise<Player | null> {
     return Promise.resolve(this.players.get(id) ?? null);
+  }
+
+  findByEmail(email: string): Promise<Player | null> {
+    return Promise.resolve(
+      [...this.players.values()].find((player) => player.email === email) ??
+        null,
+    );
+  }
+
+  delete(id: string): Promise<void> {
+    this.players.delete(id);
+    return Promise.resolve();
   }
 
   create(input: CreatePlayerInput): Promise<Player> {
@@ -70,6 +90,7 @@ describe("RosterService.addPlayer", () => {
       jerseyNumber: "12",
     });
     expect(player.name).toBe("Tyler Johnson");
+    expect(player.phone).toBe("(555) 123-4567");
     expect(player.email).toBe("tyler@example.com");
     expect(player.positions).toEqual(["SS", "RF"]);
     expect(player.bats).toBe("R");
@@ -88,7 +109,10 @@ describe("RosterService.addPlayer", () => {
     );
     await expect(
       service.addPlayer({ ...basePlayer, phone: "abc" }),
-    ).rejects.toThrow("Enter a valid phone number.");
+    ).rejects.toThrow("Enter a 10-digit phone number.");
+    await expect(
+      service.addPlayer({ ...basePlayer, phone: "555-1234" }),
+    ).rejects.toThrow("Enter a 10-digit phone number.");
     await expect(
       service.addPlayer({ ...basePlayer, positions: ["SS"] }),
     ).rejects.toThrow("Select at least 2 positions.");
@@ -199,7 +223,7 @@ describe("RosterService.updatePlayer / updateOwnProfile", () => {
       role: "MANAGER",
       active: false,
     });
-    expect(updated.phone).toBe("555-222-3333");
+    expect(updated.phone).toBe("(555) 222-3333");
     expect(updated.role).toBe("PLAYER");
     expect(updated.active).toBe(true);
   });
@@ -209,5 +233,29 @@ describe("RosterService.updatePlayer / updateOwnProfile", () => {
     await expect(
       service.updateOwnProfile(player.id, { positions: ["P"] }),
     ).rejects.toThrow("Select at least 2 positions.");
+  });
+
+  it("prevents managers from deactivating or deleting themselves", async () => {
+    const { service, player } = await withPlayer();
+    await expect(
+      service.updatePlayer(player.id, { active: false }, player.id),
+    ).rejects.toThrow("You can't deactivate your own account.");
+    await expect(service.deletePlayer(player.id, player.id)).rejects.toThrow(
+      "You can't delete your own account.",
+    );
+  });
+
+  it("deactivates (kept, hidden from active, reactivatable) and deletes", async () => {
+    const { service, player } = await withPlayer();
+    await service.updatePlayer(player.id, { active: false }, "other-manager");
+    await expect(service.listPlayers()).resolves.toEqual([]);
+    const inactive = await service.listInactivePlayers();
+    expect(inactive.map((p) => p.id)).toEqual([player.id]);
+
+    await service.updatePlayer(player.id, { active: true }, "other-manager");
+    await expect(service.listPlayers()).resolves.toHaveLength(1);
+
+    await service.deletePlayer(player.id, "other-manager");
+    await expect(service.listPlayers()).resolves.toEqual([]);
   });
 });

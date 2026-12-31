@@ -61,7 +61,13 @@ sequenceDiagram
   `GET /auth/link/[token]` only inspects (never consumes — avoids link-preview
   scanners burning the token); the player taps a button → `POST /api/auth/link`
   atomically marks `usedAt` and sets the signed session cookie.
-- Session: HS256 JWT (jose) in httpOnly cookie `tm_session`, 7 days, signed with
+- Self-service login requests: `POST /api/auth/request-link` with an email sends
+  a fresh one-time link to that address if an active player has it on file
+  (`LoginRequestService` + `server/integrations/email.ts`), always returning the
+  same generic message. SMTP env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+  `SMTP_PASS`, `EMAIL_FROM`; when `SMTP_HOST` is unset the sender logs the
+  message (with the link) to the server console and sends nothing.
+- Session: HS256 JWT (jose) in httpOnly cookie `tm_session`, 30 days, signed with
   `AUTH_SECRET` (`server/auth/sessionToken.ts` + `session.ts`). Logout clears it.
 - Bootstrap first manager: `pnpm db:seed` (profile from env) then
   `pnpm auth:link <email>` prints a login URL (`APP_URL` base).
@@ -71,11 +77,17 @@ sequenceDiagram
 - Player self-service: any signed-in player may `PATCH /api/me` (name, phone,
   email, jersey, bats, throws, ranked positions — never role/active). Managers
   edit anyone via `PATCH /api/players/[id]` and the `/roster/[id]/edit` page.
-- Roster rules (all in `RosterService`, unit-tested): phone required, email
-  optional, positions ranked list of 2–10 unique values from `POSITIONS` in
-  `shared/domain.ts`, jersey number 0–99 unique when set (DB unique constraint →
-  409 `ConflictError`). Invited players start with no positions until they
-  complete their profile.
+- Roster rules (all in `RosterService`, unit-tested): phone required and
+  normalized to `(555) 123-4567` via `shared/phone.ts`, email optional, positions
+  ranked list of 2–10 unique values from `POSITIONS` in `shared/domain.ts`,
+  jersey number 0–99 unique when set (DB unique constraint → 409
+  `ConflictError`). Invited players start with no positions until they complete
+  their profile.
+- Removal lifecycle: **deactivate** (`PATCH active:false`) keeps the row out of
+  the active roster and shows it under "Inactive players" for managers, who can
+  reactivate it. **Delete** (`DELETE /api/players/[id]`) permanently removes the
+  player and login tokens; returning requires a new invite. Managers cannot
+  deactivate or delete their own account (lockout protection).
 
 ## Auth flow (login link)
 

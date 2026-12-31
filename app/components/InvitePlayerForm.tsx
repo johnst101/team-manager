@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatPhoneNumber } from "@/shared/phone";
 import { CopyLink } from "./CopyLink";
 
 /** Manager flow: add a minimal player (name + phone) and get an invite link. */
 export function InvitePlayerForm() {
   const router = useRouter();
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [invite, setInvite] = useState<{
@@ -17,11 +19,13 @@ export function InvitePlayerForm() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Capture before await: React clears currentTarget after the async boundary.
+    const formElement = event.currentTarget;
     setPending(true);
     setError(null);
     setInvite(null);
 
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
     const response = await fetch("/api/players/invites", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -36,7 +40,8 @@ export function InvitePlayerForm() {
     }
 
     const body = await response.json();
-    event.currentTarget.reset();
+    formElement.reset();
+    setPhone("");
     setInvite({
       name: body.player.name,
       url: `${window.location.origin}${body.path}`,
@@ -58,7 +63,10 @@ export function InvitePlayerForm() {
           name="phone"
           type="tel"
           required
-          placeholder="Phone number"
+          inputMode="tel"
+          placeholder="(555) 123-4567"
+          value={phone}
+          onChange={(event) => setPhone(formatPhoneNumber(event.target.value))}
           className="w-full rounded-xl border-2 border-ink/20 bg-white p-3 text-base"
         />
         {error && <p className="text-sm font-medium text-red-700">{error}</p>}

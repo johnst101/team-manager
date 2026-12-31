@@ -3,7 +3,7 @@ import { ROLES, type Role, type SessionUser } from "../../shared/domain";
 
 export type { SessionUser };
 
-const TOKEN_TTL = "7d";
+const TOKEN_TTL = "30d";
 
 function secretKey(): Uint8Array {
   const secret = process.env.AUTH_SECRET;

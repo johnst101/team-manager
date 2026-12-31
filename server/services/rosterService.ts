@@ -9,6 +9,7 @@ import {
   type Role,
   type ThrowingHand,
 } from "../../shared/domain";
+import { normalizePhoneNumber } from "../../shared/phone";
 import { NotFoundError, ValidationError } from "../domain/errors";
 import type {
   Player,
@@ -35,6 +36,10 @@ export class RosterService {
 
   listPlayers(): Promise<Player[]> {
     return this.players.findAllActive();
+  }
+
+  listInactivePlayers(): Promise<Player[]> {
+    return this.players.findAllInactive();
   }
 
   async getPlayer(id: string): Promise<Player> {
@@ -77,8 +82,15 @@ export class RosterService {
   }
 
   /** Manager/co-manager update: any provided field is validated and applied. */
-  async updatePlayer(id: string, input: PlayerInput): Promise<Player> {
+  async updatePlayer(
+    id: string,
+    input: PlayerInput,
+    actorId?: string,
+  ): Promise<Player> {
     await this.getPlayer(id);
+    if (actorId && id === actorId && input.active === false) {
+      throw new ValidationError("You can't deactivate your own account.");
+    }
     return this.players.update(id, this.buildUpdate(input, true));
   }
 
@@ -86,6 +98,18 @@ export class RosterService {
   async updateOwnProfile(id: string, input: PlayerInput): Promise<Player> {
     await this.getPlayer(id);
     return this.players.update(id, this.buildUpdate(input, false));
+  }
+
+  /**
+   * Permanently deletes a player. The player must be re-invited to return.
+   * Managers cannot delete their own account (prevents locking everyone out).
+   */
+  async deletePlayer(id: string, actorId: string): Promise<void> {
+    if (id === actorId) {
+      throw new ValidationError("You can't delete your own account.");
+    }
+    await this.getPlayer(id);
+    await this.players.delete(id);
   }
 
   private buildUpdate(
@@ -126,11 +150,11 @@ function validateName(value: string | null | undefined): string {
 function validatePhone(value: string | null | undefined): string {
   const phone = typeof value === "string" ? value.trim() : "";
   if (!phone) throw new ValidationError("Phone number is required.");
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length < 7 || !/^[0-9+()\-.\s]+$/.test(phone)) {
-    throw new ValidationError("Enter a valid phone number.");
+  const normalized = normalizePhoneNumber(phone);
+  if (!normalized) {
+    throw new ValidationError("Enter a 10-digit phone number.");
   }
-  return phone;
+  return normalized;
 }
 
 function validateEmail(value: string | null | undefined): string | null {

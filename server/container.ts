@@ -1,7 +1,9 @@
+import { SmtpEmailSender } from "./integrations/email";
 import { PrismaLoginTokenRepository } from "./repositories/loginTokenRepository";
 import { PrismaPlayerRepository } from "./repositories/playerRepository";
 import { InviteService } from "./services/inviteService";
 import { LoginLinkService } from "./services/loginLinkService";
+import { LoginRequestService } from "./services/loginRequestService";
 import { RosterService } from "./services/rosterService";
 
 /**
@@ -15,3 +17,10 @@ export const loginTokenRepository = new PrismaLoginTokenRepository();
 export const loginLinkService = new LoginLinkService(loginTokenRepository);
 
 export const inviteService = new InviteService(rosterService, loginLinkService);
+
+export const emailSender = new SmtpEmailSender();
+export const loginRequestService = new LoginRequestService(
+  playerRepository,
+  loginLinkService,
+  emailSender,
+);

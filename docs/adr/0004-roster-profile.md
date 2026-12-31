@@ -38,3 +38,16 @@ new players to fill in their own info.
   save their profile; UI flags incomplete profiles and `/me` asks them to finish.
 - Duplicate jersey numbers are rejected transactionally by the unique index
   (first come, first served), with a clear 409 message.
+
+## Amendment: removal lifecycle & phone formatting
+
+- Managers remove a player from the card via **Remove** → **Deactivate (keep info
+  & history)** or **Delete permanently** (confirmed, irreversible, cascades login
+  tokens; re-invite required). Inactive players appear in a collapsible
+  "Inactive players" section with Reactivate / Delete permanently.
+- Managers cannot deactivate or delete their own account (prevents lockout).
+- Phone numbers are masked as typed in forms and normalized server-side to
+  `(555) 123-4567` (US 10-digit, optional leading 1) via `shared/phone.ts`.
+- Add-player and invite-player forms are collapsed `<details>` sections by
+  default to keep the roster compact; they remain distinct flows (full profile
+  now vs. invitee self-service).

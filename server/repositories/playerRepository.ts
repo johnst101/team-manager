@@ -52,11 +52,17 @@ export interface UpdatePlayerInput {
  * never on Prisma directly, so they can be tested without a database.
  */
 export interface PlayerRepository {
-  /** All active players, ordered by name ascending. */
+  /** Active players, ordered by name ascending. */
   findAllActive(): Promise<Player[]>;
+  /** Deactivated players, ordered by name ascending (kept for subbing/history). */
+  findAllInactive(): Promise<Player[]>;
   findById(id: string): Promise<Player | null>;
+  /** Looks up a player by normalized email (used for self-service login links). */
+  findByEmail(email: string): Promise<Player | null>;
   create(input: CreatePlayerInput): Promise<Player>;
   update(id: string, input: UpdatePlayerInput): Promise<Player>;
+  /** Permanently removes a player (and cascades login tokens). */
+  delete(id: string): Promise<void>;
 }
 
 const playerSelect = {
@@ -109,12 +115,33 @@ export class PrismaPlayerRepository implements PlayerRepository {
     return rows.map(toPlayer);
   }
 
+  async findAllInactive(): Promise<Player[]> {
+    const rows = await prisma.player.findMany({
+      where: { active: false },
+      orderBy: { name: "asc" },
+      select: playerSelect,
+    });
+    return rows.map(toPlayer);
+  }
+
   async findById(id: string): Promise<Player | null> {
     const row = await prisma.player.findUnique({
       where: { id },
       select: playerSelect,
     });
     return row ? toPlayer(row) : null;
+  }
+
+  async findByEmail(email: string): Promise<Player | null> {
+    const row = await prisma.player.findUnique({
+      where: { email },
+      select: playerSelect,
+    });
+    return row ? toPlayer(row) : null;
+  }
+
+  async delete(id: string): Promise<void> {
+    await prisma.player.delete({ where: { id } });
   }
 
   async create(input: CreatePlayerInput): Promise<Player> {

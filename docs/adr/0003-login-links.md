@@ -27,8 +27,21 @@ no per-message SMS costs, and no Twilio/A2P registration overhead.
   minimal roster row plus a link the player uses to fill in their profile.
 - First manager bootstrap: `pnpm db:seed` creates the manager profile from env,
   then `pnpm auth:link <email>` prints a fresh login URL (for local/SSH setup).
-- Sessions remain the HS256 JWT cookie from ADR 0002 (7 days). Losing a session
-  simply requires a manager to issue a fresh link.
+- Sessions remain the HS256 JWT cookie from ADR 0002, extended to 30 days.
+  Losing a session: the player/manager enters their email on `/login` and gets a
+  fresh link emailed to the address on file (`POST /api/auth/request-link`,
+  generic response, only active players with an email on file). No email on
+  file → ask a manager; break-glass → `pnpm auth:link <email>`.
+
+## Amendment: self-service recovery
+
+Manager sign-out originally required the terminal command to get back in. We
+added an email link request on `/login` (`LoginRequestService` → `EmailSender`
+SMTP adapter). Links are only sent to the address already on the player's
+profile, so an attacker who knows a manager's email gains nothing. If SMTP is
+not configured (`SMTP_HOST` unset), the sender no-ops with a warning and logs the
+message/link to the server console (useful locally, not a substitute for real
+delivery in production).
 
 ## Consequences
 

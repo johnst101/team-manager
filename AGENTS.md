@@ -13,7 +13,7 @@ alongside other small apps — keep resource usage and operational complexity lo
 - **Web push** (`web-push`, VAPID keys) as the second notification channel.
 - **Schedule**: poll the league **iCal/ICS feed** on a cron and upsert games; manual entry is the fallback.
 - Package manager: **pnpm**.
-- **Auth**: manager-issued one-time login links (7 days, single-use, SHA-256 hashed at rest) → signed httpOnly session cookie (jose). No passwords, no Auth.js. See `docs/adr/0003-login-links.md`.
+- **Auth**: manager/email-issued one-time login links (7 days, single-use, SHA-256 hashed at rest) → signed httpOnly session cookie (jose, 30 days). No passwords, no Auth.js. See `docs/adr/0003-login-links.md`.
 - **Shared domain constants**: position order, hand options, roles, min position preferences live in `shared/domain.ts` — reuse them in UI and validation, never duplicate lists.
 
 ## Commands

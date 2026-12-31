@@ -6,7 +6,7 @@ import {
 } from "./sessionToken";
 
 export const SESSION_COOKIE = "tm_session";
-const MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+const MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 /** Reads and verifies the session cookie. Returns null when signed out. */
 export async function getSession(): Promise<SessionUser | null> {

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { formatPhoneNumber } from "@/shared/phone";
 import {
   BATTING_SIDE_LABELS,
   BATTING_SIDES,
@@ -56,6 +57,7 @@ export function PlayerForm({
   const [positions, setPositions] = useState<Position[]>(
     (initial?.positions ?? []) as Position[],
   );
+  const [phone, setPhone] = useState(formatPhoneNumber(initial?.phone ?? ""));
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -121,6 +123,7 @@ export function PlayerForm({
     if (mode === "create") {
       formRef.current?.reset();
       setPositions([]);
+      setPhone("");
     }
     setSuccess(mode === "self" ? "Profile saved." : "Player added.");
     router.refresh();
@@ -155,7 +158,10 @@ export function PlayerForm({
           type="tel"
           required
           autoComplete="tel"
-          defaultValue={values.phone}
+          inputMode="tel"
+          placeholder="(555) 123-4567"
+          value={phone}
+          onChange={(event) => setPhone(formatPhoneNumber(event.target.value))}
           className={fieldClass}
         />
       </div>
