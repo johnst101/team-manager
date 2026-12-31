@@ -30,6 +30,12 @@ export default async function Home() {
 
       <nav className="flex flex-col gap-3">
         <Link
+          href="/schedule"
+          className="rounded-2xl border-2 border-ink/15 bg-white p-4 text-lg font-bold shadow-sm hover:border-grass"
+        >
+          Schedule &amp; RSVP →
+        </Link>
+        <Link
           href="/roster"
           className="rounded-2xl border-2 border-ink/15 bg-white p-4 text-lg font-bold shadow-sm hover:border-grass"
         >

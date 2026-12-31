@@ -119,7 +119,39 @@ Managers/co-managers issue links and edit players; every protected handler/page
 verifies the session and checks role via `server/auth/access.ts`. Unauthenticated
 → 401 / redirect `/login`; wrong role → 403. See `docs/adr/0003-login-links.md`.
 
-## Planned game-day flow (milestones 3–5)
+## Schedule & RSVP
+
+- **Schedule pipe** (Strategy/pipe-filter): `IcsLeagueFeed` (`server/integrations/ics.ts`)
+  fetches the iCal feed with a `User-Agent` (Teamsideline sits behind Cloudflare),
+  unfolds lines, parses VEVENTs (`SUMMARY: Away vs. Home`, `DESCRIPTION`, `LOCATION`,
+  `UID`, `DTSTART`/`DTEND`, `STATUS:CANCELLED`). `ScheduleService.syncFeed()` filters
+  events to `TEAM_NAME` (case-insensitive exact team match) and optional
+  `LEAGUE_FILTER` substring on DESCRIPTION, then upserts by `externalUid` (iCal UID).
+  Idempotent: unchanged events are not rewritten; changed times/locations/status
+  are updated; cancelled feed events become `CANCELLED`.
+- Manual games (`source: MANUAL`, no `externalUid`) can be added/deleted by
+  managers; feed games cannot be deleted in-app (managed by the calendar).
+- **RSVP**: each active player can set `GOING`/`NOT_GOING` per non-cancelled game
+  (`POST /api/games/[id]/rsvp`); one row per (game, player), changeable.
+  `/schedule` lists upcoming games with counts; `/schedule/[id]` has one-tap RSVP,
+  Going/Not going lists, and manager-only "No response yet".
+- **GroupMe prompts**: `Notifier` strategy (`server/notifications/notifier.ts`);
+  `GroupMeNotifier` posts to `https://api.groupme.com/v3/bots/post` with
+  `GROUPME_BOT_ID`, no-ops with a logged warning when unset.
+  `RsvpPromptService` builds prompts with `APP_URL/schedule/<id>`; manager button
+  sends on demand; automatic job prompts scheduled games starting within
+  `RSVP_PROMPT_DAYS` (default 4) once and sets `rsvpPromptSentAt` only after a
+  successful send.
+- **Scheduled jobs**: `instrumentation.ts` starts an unref'd timer in the Node
+  runtime (`server/jobs/scheduler.ts`), running at startup and every
+  `SYNC_INTERVAL_MINUTES` (default 30): calendar sync when `LEAGUE_ICS_URL` is set
+  (or a warning if `TEAM_NAME` missing), then due RSVP prompts. Guarded against
+  duplicate start per process; in-process, so single-container only.
+- **Time display**: `formatGameDateTime` formats in `America/Chicago` (team
+  timezone) — date inputs from managers are converted via browser local time to
+  UTC ISO before storage.
+
+## Planned game-day flow (milestones 4–5)
 
 ```mermaid
 sequenceDiagram

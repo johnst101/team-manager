@@ -24,6 +24,58 @@ enum ThrowingHand {
   L
 }
 
+enum GameStatus {
+  SCHEDULED
+  CANCELLED
+}
+
+enum GameSource {
+  LEAGUE_FEED
+  MANUAL
+}
+
+enum RsvpStatus {
+  GOING
+  NOT_GOING
+}
+
+model Game {
+  id               String      @id @default(cuid())
+  externalUid      String?     @unique
+  source           GameSource  @default(MANUAL)
+  status           GameStatus  @default(SCHEDULED)
+  summary          String
+  awayTeam         String
+  homeTeam         String
+  opponent         String
+  isHome           Boolean     @default(true)
+  location         String?
+  league           String?
+  startsAt         DateTime
+  endsAt           DateTime?
+  notes            String?
+  rsvpPromptSentAt DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  rsvps            Rsvp[]
+
+  @@index([startsAt])
+}
+
+model Rsvp {
+  id        String     @id @default(cuid())
+  gameId    String
+  game      Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  playerId  String
+  player    Player     @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  status    RsvpStatus
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([gameId, playerId])
+  @@index([gameId])
+}
+
 model Player {
   id           String         @id @default(cuid())
   name         String
@@ -40,6 +92,7 @@ model Player {
   updatedAt    DateTime       @updatedAt
 
   loginTokens  LoginToken[]
+  rsvps        Rsvp[]
 }
 
 model LoginToken {

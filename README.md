@@ -31,7 +31,10 @@ Single test file: `pnpm vitest run server/services/rosterService.test.ts`
 - `app/` — routes, server components, API route handlers (thin controllers)
 - `server/services/` — business logic (framework-free, unit-tested with fakes)
 - `server/repositories/` — data access interfaces + Prisma implementations
-- `server/integrations/` — external services (GroupMe, web push, ICS) — future milestones
+- `server/integrations/` — ICS feed, GroupMe, SMTP email (implement ports)
+- `server/notifications/` — Notifier strategy interface
+- `server/jobs/` — in-process scheduler started by `instrumentation.ts`
+- `shared/` — domain constants, phone formatting, date display (client + server)
 - `prisma/` — schema and migrations
 - `docs/` — architecture overview (Mermaid diagrams) and ADRs
 

@@ -44,9 +44,14 @@ export default async function MyProfilePage() {
         <Link href="/" className="font-bold text-grass-dark hover:underline">
           ← Home
         </Link>
-        <Link href="/roster" className="font-bold text-grass-dark hover:underline">
-          Roster →
-        </Link>
+        <span className="flex gap-3">
+          <Link href="/schedule" className="font-bold text-grass-dark hover:underline">
+            Schedule
+          </Link>
+          <Link href="/roster" className="font-bold text-grass-dark hover:underline">
+            Roster →
+          </Link>
+        </span>
       </nav>
       {canManageRoster(session.role) && (
         <p className="mt-2 text-xs text-ink/60">Signed in with manager access.</p>

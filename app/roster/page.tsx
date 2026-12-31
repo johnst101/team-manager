@@ -120,6 +120,9 @@ export default async function RosterPage() {
       <div className="mb-4 flex items-center justify-between gap-2">
         <h1 className="text-2xl font-black">Roster</h1>
         <div className="flex items-center gap-2 text-sm">
+          <Link href="/schedule" className="font-bold text-grass-dark hover:underline">
+            Schedule
+          </Link>
           <Link href="/me" className="font-bold text-grass-dark hover:underline">
             My profile
           </Link>

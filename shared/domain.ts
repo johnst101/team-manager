@@ -58,6 +58,20 @@ export const ROLE_LABELS: Record<Role, string> = {
   PLAYER: "Player",
 };
 
+export const RSVP_STATUSES = ["GOING", "NOT_GOING"] as const;
+export type RsvpStatus = (typeof RSVP_STATUSES)[number];
+
+export const RSVP_STATUS_LABELS: Record<RsvpStatus, string> = {
+  GOING: "Going",
+  NOT_GOING: "Not going",
+};
+
+export const GAME_STATUSES = ["SCHEDULED", "CANCELLED"] as const;
+export type GameStatus = (typeof GAME_STATUSES)[number];
+
+export const GAME_SOURCES = ["LEAGUE_FEED", "MANUAL"] as const;
+export type GameSource = (typeof GAME_SOURCES)[number];
+
 /** Signed-in user info carried in the session token. */
 export interface SessionUser {
   id: string;

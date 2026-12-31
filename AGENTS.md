@@ -79,8 +79,10 @@ Run `lint → typecheck → test` before considering work done (CI also enforces
 ## Environment
 
 Secrets in `.env` (never committed; see `.env.example`). Required: `DATABASE_URL`,
-`AUTH_SECRET`. Optional integrations: `GROUPME_BOT_ID`, `GROUPME_ACCESS_TOKEN`,
-`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `LEAGUE_ICS_URL`.
+`AUTH_SECRET`. Optional integrations: `GROUPME_BOT_ID`, `VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `LEAGUE_ICS_URL`, `TEAM_NAME`,
+`LEAGUE_FILTER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
+`EMAIL_FROM`, `RSVP_PROMPT_DAYS`, `SYNC_INTERVAL_MINUTES`.
 
 ## CI/CD
 
