@@ -66,7 +66,11 @@ sequenceDiagram
   (`LoginRequestService` + `server/integrations/email.ts`), always returning the
   same generic message. SMTP env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
   `SMTP_PASS`, `EMAIL_FROM`; when `SMTP_HOST` is unset the sender logs the
-  message (with the link) to the server console and sends nothing.
+  message (with the link) to the server console **in non-production only** and
+  sends nothing; in production it logs a warning without the link/body. Rate
+  limit: 5 requests/email/hour and 10/IP/hour (in-memory fixed window, per
+  process; 429 with `Retry-After`). Issuing any new link marks all earlier unused
+  links for that player as used, so only one active link exists per player.
 - Session: HS256 JWT (jose) in httpOnly cookie `tm_session`, 30 days, signed with
   `AUTH_SECRET` (`server/auth/sessionToken.ts` + `session.ts`). Logout clears it.
 - Bootstrap first manager: `pnpm db:seed` (profile from env) then

@@ -20,9 +20,16 @@ export class SmtpEmailSender implements EmailSender {
   async send(message: EmailMessage): Promise<void> {
     const host = process.env.SMTP_HOST;
     if (!host) {
-      console.warn(
-        `[email] SMTP not configured; would send "${message.subject}" to ${message.to}:\n${message.text}`,
-      );
+      if (process.env.NODE_ENV === "production") {
+        // Never write login links / message bodies into production logs.
+        console.warn(
+          `[email] SMTP not configured; dropped "${message.subject}" to ${message.to}. Set SMTP_* env vars to enable email delivery.`,
+        );
+      } else {
+        console.warn(
+          `[email] SMTP not configured; would send "${message.subject}" to ${message.to}:\n${message.text}`,
+        );
+      }
       return;
     }
 

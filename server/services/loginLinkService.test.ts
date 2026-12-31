@@ -25,6 +25,13 @@ class FakeLoginTokenRepository implements LoginTokenRepository {
     return Promise.resolve();
   }
 
+  invalidateUnusedForPlayer(playerId: string, now: Date): Promise<void> {
+    for (const row of this.rows.values()) {
+      if (row.playerId === playerId && !row.usedAt) row.usedAt = now;
+    }
+    return Promise.resolve();
+  }
+
   findUserByValidToken(tokenHash: string, now: Date): Promise<SessionUser | null> {
     const row = this.rows.get(tokenHash);
     if (!row || row.usedAt || row.expiresAt <= now) return Promise.resolve(null);
@@ -77,6 +84,15 @@ describe("LoginLinkService", () => {
     await expect(service.consume(token)).resolves.toEqual(users.p1);
     await expect(service.consume(token)).resolves.toBeNull();
     await expect(service.inspect(token)).resolves.toBeNull();
+  });
+
+  it("issuing a new link invalidates earlier unused links", async () => {
+    const { service } = setup();
+    const first = await service.createForPlayer("p1");
+    const second = await service.createForPlayer("p1");
+    await expect(service.inspect(first.token)).resolves.toBeNull();
+    await expect(service.consume(first.token)).resolves.toBeNull();
+    await expect(service.consume(second.token)).resolves.toEqual(users.p1);
   });
 
   it("rejects expired tokens", async () => {

@@ -23,7 +23,10 @@ export function RequestLoginLinkForm() {
     setPending(false);
 
     if (!response.ok) {
-      setError("Could not request a login link. Please try again.");
+      const body = await response.json().catch(() => ({}));
+      setError(
+        body.error ?? "Could not request a login link. Please try again.",
+      );
       return;
     }
     const body = await response.json().catch(() => ({}));

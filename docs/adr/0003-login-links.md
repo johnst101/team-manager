@@ -38,10 +38,21 @@ no per-message SMS costs, and no Twilio/A2P registration overhead.
 Manager sign-out originally required the terminal command to get back in. We
 added an email link request on `/login` (`LoginRequestService` → `EmailSender`
 SMTP adapter). Links are only sent to the address already on the player's
-profile, so an attacker who knows a manager's email gains nothing. If SMTP is
-not configured (`SMTP_HOST` unset), the sender no-ops with a warning and logs the
-message/link to the server console (useful locally, not a substitute for real
-delivery in production).
+profile, so an attacker who knows a manager's email gains nothing.
+
+Hardening added after a security review:
+
+- **Production logging**: if `SMTP_HOST` is unset, non-production logs the full
+  message/link for local dev; production logs only a warning (subject/recipient,
+  no body/link) so login links never sit in production logs. Break-glass remains
+  `pnpm auth:link <email>` on the server.
+- **Rate limiting**: `FixedWindowRateLimiter` keys requests per normalized email
+  (5/hour) and per client IP from `X-Forwarded-For`/`X-Real-IP` (10/hour);
+  returns 429 with `Retry-After`. In-memory and per process (fine for single
+  container; revisit if scaled horizontally).
+- **One active link per player**: creating a login link (self-service, manager
+  button, invite, or CLI) first calls `invalidateUnusedForPlayer`, marking older
+  unused tokens used so old emails/links stop working.
 
 ## Consequences
 

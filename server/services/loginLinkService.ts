@@ -21,8 +21,11 @@ export class LoginLinkService {
     token: string;
     expiresAt: Date;
   }> {
+    const now = this.now();
+    // Only one active link per player: issuing a new link kills older unused ones.
+    await this.tokens.invalidateUnusedForPlayer(playerId, now);
     const token = generateLoginToken();
-    const expiresAt = new Date(this.now().getTime() + this.ttlMs);
+    const expiresAt = new Date(now.getTime() + this.ttlMs);
     await this.tokens.create({
       tokenHash: hashLoginToken(token),
       playerId,

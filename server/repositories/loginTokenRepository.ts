@@ -9,6 +9,8 @@ export interface CreateLoginTokenInput {
 
 export interface LoginTokenRepository {
   create(input: CreateLoginTokenInput): Promise<void>;
+  /** Marks all unused tokens for a player as used, so only one link is active. */
+  invalidateUnusedForPlayer(playerId: string, now: Date): Promise<void>;
   /**
    * Finds the active player for an unused, unexpired token without consuming it.
    * Used to render the "Continue as …" landing page.
@@ -37,6 +39,13 @@ export class PrismaLoginTokenRepository implements LoginTokenRepository {
         playerId: input.playerId,
         expiresAt: input.expiresAt,
       },
+    });
+  }
+
+  async invalidateUnusedForPlayer(playerId: string, now: Date): Promise<void> {
+    await prisma.loginToken.updateMany({
+      where: { playerId, usedAt: null },
+      data: { usedAt: now },
     });
   }
 

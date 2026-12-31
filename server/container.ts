@@ -1,3 +1,4 @@
+import { FixedWindowRateLimiter } from "./auth/rateLimiter";
 import { SmtpEmailSender } from "./integrations/email";
 import { PrismaLoginTokenRepository } from "./repositories/loginTokenRepository";
 import { PrismaPlayerRepository } from "./repositories/playerRepository";
@@ -24,3 +25,6 @@ export const loginRequestService = new LoginRequestService(
   loginLinkService,
   emailSender,
 );
+
+/** Per-process limiter for /api/auth/request-link. */
+export const requestLinkRateLimiter = new FixedWindowRateLimiter();

@@ -58,6 +58,9 @@ class FakeTokenRepository implements LoginTokenRepository {
     this.hashes.add(input.tokenHash);
     return Promise.resolve();
   }
+  invalidateUnusedForPlayer(): Promise<void> {
+    return Promise.resolve();
+  }
   findUserByValidToken(): Promise<null> {
     return Promise.resolve(null);
   }
